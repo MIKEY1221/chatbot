@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Omishtu-Joy Chatbot</title>
+    <style>
+      #chat-container {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 300px;
+        background: white;
+        border: 1px solid #ccc;
+        border-radius: 10px;
+        padding: 10px;
+        box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2);
+      }
+      #messages {
+        height: 200px;
+        overflow-y: auto;
+        margin-bottom: 10px;
+        font-size: 14px;
+      }
+      button {
+        margin-left: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="chat-container">
+      <div id="messages"></div>
+      <input id="userInput" placeholder="Type or speak..." />
+      <button id="sendBtn">Send</button>
+      <button id="micBtn">🎤</button>
+    </div>
+
+    <script>
+      const messagesDiv = document.getElementById("messages");
+      const input = document.getElementById("userInput");
+
+      // Send message to server
+      document.getElementById("sendBtn").addEventListener("click", sendMessage);
+
+      function appendMessage(sender, text) {
+        const msg = document.createElement("div");
+        msg.innerHTML = `<b>${sender}:</b> ${text}`;
+        messagesDiv.appendChild(msg);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+      }
+
+      async function sendMessage() {
+        const text = input.value.trim();
+        if (!text) return;
+        appendMessage("You", text);
+        input.value = "";
+
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text }),
+        });
+
+        const data = await res.json();
+        appendMessage("Bot", data.answer);
+
+        // Speak the bot's response
+        speakText(data.answer);
+      }
+
+      // 🔹 SPEECH RECOGNITION
+      let recognition;
+      if ("webkitSpeechRecognition" in window) {
+        recognition = new webkitSpeechRecognition();
+        recognition.lang = "en-US";
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        recognition.onresult = function (event) {
+          const transcript = event.results[0][0].transcript;
+          input.value = transcript;
+          sendMessage();
+        };
+
+        recognition.onerror = function (err) {
+          console.error("Speech recognition error:", err);
+        };
+      } else {
+        alert("Speech Recognition not supported in this browser.");
+      }
+
+      document.getElementById("micBtn").addEventListener("click", () => {
+        if (recognition) recognition.start();
+      });
+
+      // 🔹 SPEECH SYNTHESIS
+      function speakText(text) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "en-US";
+        speechSynthesis.speak(utterance);
+      }
+    </script>
+  </body>
+</html>
